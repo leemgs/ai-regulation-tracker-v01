@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/repo-logo.svg" alt="ai-regulation-tracker-v01 logo" width="100%">
+</p>
+
 # AI Regulation Sensing (Global AI Policy & Legislation Tracker)
 
 AI 모델 및 제품 출시와 관련하여 각국의 법안, 정책, 가이드라인 등 규제 동향을 추적하고 분석하는 자동화 도구입니다. 최근 3일 내의 규제 관련 소식을 **뉴스(RSS)**에서 수집하여 GitHub Issue와 Slack으로 통합 리포트를 제공합니다. 이를 통해 회사의 AI 제품이 출시 전후에 발생 가능한 법적/정책적 위험을 조기에 파악하고 대응할 수 있도록 돕습니다.
