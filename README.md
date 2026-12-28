@@ -4,73 +4,110 @@
 
 # AI Regulation Sensing (Global AI Policy & Legislation Tracker)
 
-AI 모델 및 제품 출시와 관련하여 각국의 법안, 정책, 가이드라인 등 규제 동향을 추적하고 분석하는 자동화 도구입니다. 최근 3일 내의 규제 관련 소식을 **뉴스(RSS)**에서 수집하여 GitHub Issue와 Slack으로 통합 리포트를 제공합니다. 이를 통해 회사의 AI 제품이 출시 전후에 발생 가능한 법적/정책적 위험을 조기에 파악하고 대응할 수 있도록 돕습니다.
+AI 모델 및 제품 출시와 관련하여 각국의 법안, 정책, 가이드라인 등 규제 동향을 추적하고 분석하는 자동화 도구입니다. Google News **RSS**에서 최근 규제 관련 기사를 수집하고, 기사 본문을 분석해 국가·주요 내용·규제 강도 점수를 붙인 뒤 **GitHub Issue 댓글**과 **Slack** 메시지로 리포트를 제공합니다. 이를 통해 AI 제품 출시 전후에 발생 가능한 법적/정책적 위험을 조기에 파악하도록 돕습니다.
 
 ## ✨ 핵심 기능
 
 ### 1. 🔍 글로벌 규제 센싱
-- **규제 중심 탐색**: AI 기본법, EU AI Act, 저작권 가이드라인, 거버넌스 정책 등 규제 관련 키워드를 중심으로 정보를 수집합니다.
-- **다국어 키워드 지원**: 영어 및 한국어 키워드(AI regulation, AI governance, AI 기본법, AI 규제 등)를 활용하여 글로벌 동향을 동시에 파악합니다.
-- **지능형 필터링**: `queries.py`에 정의된 정밀한 규제 관련 키워드 조합을 사용하여 관련성 높은 정책/법안 소식만 추출합니다.
+- **규제 중심 탐색**: `src/queries.py`의 `NEWS_QUERIES`(AI regulation/governance/Act/policy, AI copyright, AI 규제/거버넌스/기본법/가이드라인, EU AI Act, AI 저작권/책임법/윤리 가이드라인 등)로 Google News RSS를 검색합니다. 쿼리 자체에 `when:3d`가 포함되어 있습니다.
+- **다국어 키워드 지원**: 영어 및 한국어 키워드를 함께 사용합니다.
+- **관련성 필터링**: 기사 본문(최대 20,000자)에 규제 관련 키워드(`regulation`, `policy`, `copyright`, `규제`, `기본법`, `저작권` 등)가 하나도 없으면 제외합니다.
+- **국가 추정**: 제목/본문의 국가명 키워드로 국가를 추정합니다(없으면 `기타`).
+- **알려진 사례 매칭**: `data/known_cases.yml`에 `match.any` / `enrich` 항목을 넣으면 국가·규제명·사유를 덮어씁니다(현재는 예시 주석만 있음).
 
-### 2. 📊 지능형 강도 분석
-- **AI 규제 강도 점수(0~100)**: 규제 조치의 구속력, 처벌 수위, 운영 영향력을 분석하여 점수화하고 시각화(🟢, 🟡, ⚠️, 🔥)합니다.
-- **주요 내용 요약**: 기사 본문에서 규제 목적, 적용 대상, 주요 규격 사항을 자동으로 분석하여 제공합니다.
-- **출시 리스크 평가**: 법안의 법적 구속력 발생 여부와 제재 수위를 기준으로 제품 출시 전 준비 사항을 식별하도록 돕습니다.
+### 2. 📊 규제 강도 분석
+- **AI 규제 강도 점수(0~100)**: 기사 제목과 주요 내용의 키워드로 점수를 계산하고 🟢 / 🟡 / ⚠️ / 🔥 로 표시합니다(`src/render.py`).
+- **주요 내용 요약**: 키워드 기반 휴리스틱으로 규제 성격(저작권, 거버넌스, EU AI Act 등)을 한 줄로 설명합니다.
 
-### 3. 🤖 스마트 리포팅 & 중복 제거
-- **일자별 통합 이슈**: 매일 하나의 GitHub Issue를 생성하고, 주기적 실행 결과를 댓글로 누적합니다.
-- **중복 제거 시스템 (Dedup Summary)**: 당일 첫 실행 결과를 기준으로 새로운 규제 정보(New)와 중복 정보(Dup)를 구분하여 리포트 가독성을 높입니다.
-- **Slack 알람**: 중복 제거 요약, 수집 현황, 주요 규제 소식 링크를 포함한 요약을 실시간으로 발송합니다.
-- **자동 관리**: 이전 날짜의 열린 이슈를 자동으로 Close 처리하고 최신 이슈로 연결합니다.
+### 3. 🤖 리포팅 & 중복 제거
+- **일자별 통합 이슈**: KST 날짜별로 `"<ISSUE_TITLE_BASE> (YYYY-MM-DD)"` 이슈를 하나 만들고, 실행 결과를 댓글로 누적합니다.
+- **중복 제거 (Dedup Summary)**: 같은 이슈의 이전 댓글에 있던 기사 URL은 뉴스 표에서 제외하고, Baseline / Dup / New 건수를 요약합니다(`src/dedup.py`).
+- **Slack 알림**: 중복 제거 요약, 수집 건수, GitHub 이슈 링크를 Incoming Webhook으로 전송합니다.
+- **자동 관리**: 같은 라벨을 가진 이전 날짜의 열린 이슈에 다음 리포트 링크를 남기고 Close 합니다.
 
-## 🛠️ 설정 가이드
+## 📁 디렉터리 구조
 
-### 1. GitHub Secrets (필수)
-Repository → Settings → Secrets and variables → Actions → New repository secret
+```text
+ai-regulation-tracker-v01
+├── .github/workflows/regulation-monitor.yml.20260419  # (비활성화된) GitHub Actions 워크플로
+├── .env.example          # 환경 변수 예시
+├── requirements.txt      # Python 의존성
+├── create_pr.py          # GitHub PR 생성용 일회성 보조 스크립트
+├── data/known_cases.yml  # 알려진 법안/정책 매칭 정보(선택)
+├── doc/SOURCE_TREE.md    # 소스 트리 상세 설명
+├── callgraph/            # 정적 분석 호출 그래프(dot/png)
+├── src/
+│   ├── run.py            # 엔트리포인트 (python -m src.run)
+│   ├── queries.py        # Google News 검색 쿼리
+│   ├── fetch.py          # RSS 수집
+│   ├── extract.py        # 기사 본문 수집·국가/규제명 추출
+│   ├── render.py         # Markdown 리포트 및 강도 점수
+│   ├── dedup.py          # 이전 댓글 기준 중복 제거
+│   ├── github_issue.py   # GitHub Issue/댓글 API
+│   ├── slack.py          # Slack Webhook 전송
+│   └── utils.py          # DEBUG 로그
+└── test/
+    ├── test_dedup.py         # 중복 제거·국가 추출 단위 테스트
+    ├── verify_debug_log.py   # debug_log / import 확인 스크립트
+    └── cl-api-token-test.sh  # (이전 소송 트래커에서 남은) CourtListener API 토큰 확인 스크립트
+```
 
-| Name | Description |
-|---|---|
-| `SLACK_WEBHOOK_URL` | Slack Incoming Webhook URL |
-| `GITHUB_OWNER` | Repository 소유자 (예: `leemgs`) |
-| `GITHUB_REPO` | Repository 이름 (예: `ai-regulation-tracker-v01`) |
-| `GITHUB_TOKEN` | GitHub API 토큰 (`secrets.GITHUB_TOKEN` 사용 가능) |
+## 📦 요구 사항
+- Python 3 (워크플로는 3.11 사용)
+- `requirements.txt`: `feedparser`, `requests`, `python-dateutil`, `PyYAML`, `beautifulsoup4`, `lxml`
+- GitHub 토큰(`issues: write` 권한), Slack Incoming Webhook
 
-### 2. GitHub Variables (선택)
-| Name | Value (Default) | Description |
-|---|---|---|
-| `LOOKBACK_DAYS` | `3` | 며칠 전까지의 정보를 수집할지 설정 |
-| `ISSUE_TITLE_BASE` | `AI 규제/정책/법안 모니터링` | 생성될 이슈의 기본 제목 |
-| `ISSUE_LABEL` | `ai-regulation-monitor` | 이슈에 부여할 라벨 이름 |
-| `DEBUG` | `0` | 1 설정 시 상세 실행 로그 출력 |
+## 🛠️ 설정
 
-## 🚀 실행 및 로컬 환경
+코드가 읽는 환경 변수는 다음과 같습니다.
 
-### GitHub Actions
-- **매 시간 정각(UTC)** 자동 실행됩니다.
-- `Actions` -> `regulation-monitor` -> `Run workflow`를 통해 수동 실행도 가능합니다.
+| Name | 필수 | 기본값 | 설명 |
+|---|---|---|---|
+| `GITHUB_OWNER` | ✅ | - | Repository 소유자 |
+| `GITHUB_REPO` | ✅ | - | Repository 이름 |
+| `GITHUB_TOKEN` | ✅ | - | GitHub API 토큰 |
+| `SLACK_WEBHOOK_URL` | ✅ | - | Slack Incoming Webhook URL |
+| `LOOKBACK_DAYS` | | `3` | 기사 게시일 기준 수집 기간(일) |
+| `ISSUE_TITLE_BASE` | | `AI 규제/정책/법안 모니터링` | 이슈 기본 제목 |
+| `ISSUE_LABEL` | | `ai-regulation-monitor` | 이슈 라벨 |
+| `DEBUG` | | (미설정) | `1`이면 상세 실행 로그 출력 |
+
+필수 변수 중 하나라도 없으면 `src/run.py`가 `ValueError`로 종료합니다.
+
+## 🚀 실행
 
 ### 로컬 실행
-1. 저장소 클론 및 패키지 설치: `pip install -r requirements.txt`
-2. `.env` 파일 생성:
-   ```env
-   GITHUB_OWNER=your_id
-   GITHUB_REPO=your_repo
-   GITHUB_TOKEN=your_pat
-   SLACK_WEBHOOK_URL=your_url
-   DEBUG=1
-   ```
-3. 실행: `python -m src.run`
+```bash
+pip install -r requirements.txt
+cp .env.example .env      # 값 채우기
+set -a; . ./.env; set +a  # 코드가 .env를 직접 읽지 않으므로 셸에 export
+python -m src.run
+```
+> 실행하면 실제로 GitHub 이슈/댓글을 만들고 Slack 메시지를 보냅니다.
+
+### GitHub Actions
+- 워크플로 파일이 `regulation-monitor.yml.20260419`로 이름이 바뀌어 있어 **현재 Actions에서 실행되지 않습니다.**
+- 다시 사용하려면 `.github/workflows/regulation-monitor.yml`로 이름을 되돌리면 됩니다. 설정된 스케줄은 `0 */2 * * *`(UTC 기준 2시간마다)이며 `workflow_dispatch`로 수동 실행도 가능합니다.
+- 워크플로에서 `GITHUB_OWNER`/`GITHUB_REPO`/`GITHUB_TOKEN`은 GitHub 컨텍스트에서 채워지고, `SLACK_WEBHOOK_URL`은 Secret, `LOOKBACK_DAYS`·`DEBUG`는 Variables에서 읽습니다. `ISSUE_TITLE_BASE`는 `AI 규제 모니터링`으로 지정되어 있습니다.
+- 워크플로에 정의된 `COURTLISTENER_TOKEN`, `SHOW_DOCKET_CANDIDATES`, `COLLAPSE_LONG_CELLS`, `COLLAPSE_ARTICLE_URLS`는 현재 코드에서 사용하지 않습니다.
+
+## 🧪 테스트
+```bash
+python -m pytest -q test/          # test_dedup.py (feedparser 불필요)
+python test/verify_debug_log.py    # debug_log 동작 및 src.run import 확인
+```
 
 ## 📊 AI 규제 강도 점수(0~100) 평가 척도
 
 | 항목 | 조건 (주요 키워드) | 점수 |
 |---|---|---|
-| 법안/규제 직접 명시 | Act, Law, Regulation, 기본법, 법안 등 | +30 |
-| 강력한 규제 조치 | Penalty, Fines, Prohibit, 처벌, 금지 등 | +30 |
-| 글로벌 규제 프레임워크 | EU AI Act, Governance, 가이드라인 등 | +15 |
-| 저작권/IP 관련 규제 | Copyright, Intellectual Property, 저작권 등 | +15 |
-| 법적 분쟁 및 규제 조치 | Regulation, Litigation, 소송, 분쟁 등 | +10 |
+| 법안/규제 직접 명시 | Act, Law, Regulation, Bill, Legislation, 규제, 기본법, 법안 | +30 |
+| 강력한 규제 조치 | Penalty, Fine, Prohibit, Restriction, Ban, Enforcement, 처벌, 과징금, 금지 | +30 |
+| 글로벌 규제 프레임워크 | EU AI Act, Governance, Policy, Framework, Guideline, 거버넌스, 정책, 가이드라인 | +15 |
+| 저작권/IP 관련 규제 | Copyright, Intellectual Property, IP, Infringement, 저작권, 지식재산권 | +15 |
+| 법적 분쟁 및 규제 조치 | Regulation, Litigation, Legal, Dispute, 소송, 분쟁, 규제 | +10 |
+
+점수는 최대 100으로 제한됩니다.
 
 - **80~100 🔥**: 법적 구속력 발생 및 고강도 제재 (운영 중단 위험)
 - **60~79 ⚠️**: 법안 발의 및 정부 차원의 강력 권고/가이드라인
@@ -78,7 +115,7 @@ Repository → Settings → Secrets and variables → Actions → New repository
 - **0~39 🟢**: 자율 규제 준수 요청 또는 일반적인 가이드라인
 
 ## 📝 참고 사항
-- **KST 기준**: 이슈 생성 및 타임스탬프는 한국 표준시(Asia/Seoul)를 기준으로 작동합니다.
+- **KST 기준**: 이슈 제목 날짜와 타임스탬프는 한국 표준시(Asia/Seoul) 기준입니다.
 - **목적**: 본 도구는 정보를 센싱하여 사전 대응 준비를 돕는 도구이며, 최종 법적 판단은 전문가의 검토가 필요합니다.
-- **GitHub Permissions**: Workflow 실행 시 `issues: write` 권한이 필요합니다.
-
+- **GitHub Permissions**: 워크플로 실행 시 `issues: write` 권한이 필요합니다.
+- 소스 구조와 호출 관계는 `doc/SOURCE_TREE.md`, `callgraph/README.md`를 참고하세요.
