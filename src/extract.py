@@ -307,7 +307,7 @@ def extract_country(text: str, title: str) -> str:
 
     
     for country, keywords in mapping.items():
-        if any(k in text_to_search for k in keywords):
+        if any(k.lower() in text_to_search for k in keywords):
             return country
             
     return "기타"

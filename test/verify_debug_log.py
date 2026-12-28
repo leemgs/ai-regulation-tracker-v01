@@ -19,7 +19,6 @@ def test_imports():
     print("\nTesting imports of modified files")
     try:
         from src import run
-        from src import courtlistener
         print("✅ Imports successful")
     except Exception as e:
         print(f"❌ Import failed: {e}")

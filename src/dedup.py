@@ -21,9 +21,22 @@ def extract_section(md_text: str, section_title: str) -> str:
         end = len(lines)
     return "\n".join(lines[start:end])
 
+def table_block(section_md: str) -> List[str]:
+    """섹션 안의 첫 번째 Markdown 테이블(연속된 '|' 라인)만 반환합니다.
+
+    섹션 뒤에 이어지는 <details> 안의 다른 테이블(예: 평가 척도 표)은 포함하지 않습니다.
+    """
+    block: List[str] = []
+    for l in section_md.split("\n"):
+        if l.strip().startswith("|"):
+            block.append(l)
+        elif block:
+            break
+    return block
+
 def parse_table(section_md: str) -> Tuple[List[str], List[List[str]], Tuple[str, str]]:
     """Markdown 테이블을 헤더, 행 데이터, 메타데이터(헤더/구분선 라인)로 파싱합니다."""
-    lines = [l for l in section_md.split("\n") if l.strip().startswith("|")]
+    lines = table_block(section_md)
     if len(lines) < 3:
         return [], [], ("", "")
 
@@ -111,7 +124,9 @@ def apply_deduplication(md: str, comments: List[dict]) -> Tuple[str, dict | None
                     r[no_idx] = str(row_idx)
                 new_lines.append("| " + " | ".join(r) + " |")
             new_news_section = "\n".join(new_lines)
-        current_md = current_md.replace(news_section, new_news_section)
+        # 뉴스 테이블 부분만 교체 (Source Articles / 평가 척도 <details> 섹션은 유지)
+        old_table = "\n".join(table_block(news_section))
+        current_md = current_md.replace(old_table, new_news_section, 1)
 
 
     # 4) 중복 제거 요약 생성
