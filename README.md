@@ -21,7 +21,7 @@ AI 모델 및 제품 출시와 관련하여 각국의 법안, 정책, 가이드�
 
 ### 3. 🤖 리포팅 & 중복 제거
 - **일자별 통합 이슈**: KST 날짜별로 `"<ISSUE_TITLE_BASE> (YYYY-MM-DD)"` 이슈를 하나 만들고, 실행 결과를 댓글로 누적합니다.
-- **중복 제거 (Dedup Summary)**: 같은 이슈의 이전 댓글에 있던 기사 URL은 뉴스 표에서 제외하고, Baseline / Dup / New 건수를 요약합니다(`src/dedup.py`).
+- **중복 제거 (Dedup Summary)**: 같은 이슈의 이전 댓글에 있던 기사 URL은 뉴스 표에서 제외하고, Baseline / Dup / New 건수를 요약합니다(`src/dedup.py`). 뉴스가 없는 경우 평가 척도 표는 집계하지 않으며, 뉴스 표의 행을 완전히 파싱할 수 없으면 원문을 보존합니다.
 - **Slack 알림**: 중복 제거 요약, 수집 건수, GitHub 이슈 링크를 Incoming Webhook으로 전송합니다.
 - **자동 관리**: 같은 라벨을 가진 이전 날짜의 열린 이슈에 다음 리포트 링크를 남기고 Close 합니다.
 
@@ -93,7 +93,8 @@ python -m src.run
 
 ## 🧪 테스트
 ```bash
-python -m pytest -q test/          # test_dedup.py (feedparser 불필요)
+python -m pytest -q test/          # test_dedup.py + test_dedup_safety.py (feedparser 불필요)
+python -m unittest discover -s test -p test_dedup_safety.py  # 표준 라이브러리만 필요, 네트워크 없음
 python test/verify_debug_log.py    # debug_log 동작 및 src.run import 확인
 ```
 

@@ -9,7 +9,7 @@ def extract_section(md_text: str, section_title: str) -> str:
     start = None
     end = None
     for i, line in enumerate(lines):
-        if line.strip().startswith(section_title):
+        if line.strip() == section_title:
             start = i + 1
             continue
         if start and line.startswith("## "):
@@ -28,6 +28,8 @@ def table_block(section_md: str) -> List[str]:
     """
     block: List[str] = []
     for l in section_md.split("\n"):
+        if l.strip().startswith("<details>"):
+            break
         if l.strip().startswith("|"):
             block.append(l)
         elif block:
@@ -95,6 +97,12 @@ def apply_deduplication(md: str, comments: List[dict]) -> Tuple[str, dict | None
     news_section = extract_section(current_md, "## 📰 AI Regulation News")
     n_headers, n_rows, n_table_meta = parse_table(news_section)
 
+    news_table = table_block(news_section)
+    if news_table and ("제목" not in n_headers or len(n_rows) != len(news_table) - 2):
+        # Never rewrite a table that could not be parsed completely.
+        debug_log("Preserving malformed news table; deduplication skipped.")
+        return md, None
+
     new_article_count = 0
     total_article_count = len(n_rows)
 
@@ -125,8 +133,18 @@ def apply_deduplication(md: str, comments: List[dict]) -> Tuple[str, dict | None
                 new_lines.append("| " + " | ".join(r) + " |")
             new_news_section = "\n".join(new_lines)
         # 뉴스 테이블 부분만 교체 (Source Articles / 평가 척도 <details> 섹션은 유지)
-        old_table = "\n".join(table_block(news_section))
-        current_md = current_md.replace(old_table, new_news_section, 1)
+        old_table = "\n".join(news_table)
+        section_start = current_md.splitlines(keepends=True)
+        offset = 0
+        for line in section_start:
+            offset += len(line)
+            if line.strip() == "## 📰 AI Regulation News":
+                break
+        table_start = current_md.index(old_table, offset)
+        current_md = (
+            current_md[:table_start] + new_news_section
+            + current_md[table_start + len(old_table):]
+        )
 
 
     # 4) 중복 제거 요약 생성
