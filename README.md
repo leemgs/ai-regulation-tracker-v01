@@ -4,6 +4,8 @@
 
 # AI Regulation Sensing (Global AI Policy & Legislation Tracker)
 
+> 📊 **Docs & visual dashboard:** [docs/README.md](docs/README.md) — sensing pipeline, intensity-score scale, module map and repository dashboard charts generated from this repository's own files.
+
 AI 모델 및 제품 출시와 관련하여 각국의 법안, 정책, 가이드라인 등 규제 동향을 추적하고 분석하는 자동화 도구입니다. Google News **RSS**에서 최근 규제 관련 기사를 수집하고, 기사 본문을 분석해 국가·주요 내용·규제 강도 점수를 붙인 뒤 **GitHub Issue 댓글**과 **Slack** 메시지로 리포트를 제공합니다. 이를 통해 AI 제품 출시 전후에 발생 가능한 법적/정책적 위험을 조기에 파악하도록 돕습니다.
 
 ## ✨ 핵심 기능
